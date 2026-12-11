@@ -1,0 +1,961 @@
+---
+export interface PortalArticleItem {
+  id: string;
+  href: string;
+  title: string;
+  type: string;
+}
+
+interface Props {
+  items: PortalArticleItem[];
+}
+
+const { items } = Astro.props;
+---
+
+<div id="article-portal-backdrop" class="portal-backdrop" hidden></div>
+
+<aside
+  id="article-portal"
+  class="portal"
+  role="dialog"
+  aria-modal="false"
+  aria-label="Article portal preview"
+  data-portal-items={JSON.stringify(items)}
+  hidden
+>
+  <div class="portal-frame" data-portal-frame>
+    <div class="portal-viewport" data-portal-viewport>
+      <div class="portal-stage" data-portal-stage></div>
+
+      <div class="portal-veil" data-portal-veil aria-hidden="true">
+        <span class="portal-veil__kicker kicker" data-portal-veil-type></span>
+        <span class="portal-veil__title" data-portal-veil-title></span>
+        <div class="portal-veil__lines">
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+      </div>
+
+      <div class="portal-vignette" aria-hidden="true"></div>
+    </div>
+
+    <a
+      href="/"
+      class="portal-surface"
+      data-portal-link
+      data-no-tooltip
+      aria-label="Open article"
+    >
+      <span class="portal-pill" aria-hidden="true">
+        <span class="portal-pill__path" data-portal-path></span>
+        <span class="portal-pill__cta">
+          <span>Open</span>
+          <span class="portal-pill__arrow">→</span>
+        </span>
+      </span>
+    </a>
+
+    <button
+      type="button"
+      class="portal-close"
+      data-portal-close
+      aria-label="Close preview"
+    >
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+        <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" />
+      </svg>
+    </button>
+  </div>
+</aside>
+
+<style>
+  .portal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 105;
+    background: rgba(10, 10, 10, 0.34);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    animation: portal-bd-in var(--dur-2) var(--ease-out) both;
+  }
+
+  .portal-backdrop[hidden] {
+    display: none;
+  }
+
+  @keyframes portal-bd-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  .portal {
+    position: fixed;
+    z-index: 110;
+    left: 0;
+    top: 0;
+    width: min(25rem, calc(100vw - 2rem));
+    aspect-ratio: 10 / 7.2;
+    pointer-events: auto;
+    will-change: transform;
+  }
+
+  .portal.is-gliding {
+    transition: transform 320ms var(--ease-out);
+  }
+
+  .portal[hidden] {
+    display: none;
+  }
+
+  .portal-frame {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 22px;
+    overflow: hidden;
+    background: var(--bg);
+    box-shadow:
+      0 0 0 1px var(--line-strong),
+      inset 0 1px 0 rgba(255, 255, 255, 0.55),
+      0 26px 64px -18px rgba(17, 17, 17, 0.24),
+      0 8px 22px -8px rgba(17, 17, 17, 0.12);
+    transform-origin: var(--portal-origin, left center);
+    animation: portal-open 340ms var(--ease-out) both;
+    transition:
+      transform 280ms var(--ease-spring),
+      box-shadow 260ms ease;
+  }
+
+  :global(:root[data-theme='dark']) .portal-frame {
+    box-shadow:
+      0 0 0 1px rgba(236, 233, 226, 0.14),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 30px 72px -16px rgba(0, 0, 0, 0.72),
+      0 10px 26px -8px rgba(0, 0, 0, 0.5);
+  }
+
+  .portal-frame:hover {
+    transform: scale(1.016);
+    box-shadow:
+      0 0 0 1px var(--accent-line),
+      inset 0 1px 0 rgba(255, 255, 255, 0.6),
+      0 30px 72px -18px rgba(17, 17, 17, 0.28),
+      0 10px 26px -8px var(--glow);
+  }
+
+  :global(:root[data-theme='dark']) .portal-frame:hover {
+    box-shadow:
+      0 0 0 1px var(--accent-line),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1),
+      0 34px 76px -16px rgba(0, 0, 0, 0.78),
+      0 10px 28px -8px var(--glow);
+  }
+
+  .portal.is-closing .portal-frame {
+    animation: portal-close 190ms var(--ease-in-out) both;
+  }
+
+  @keyframes portal-open {
+    from {
+      opacity: 0;
+      transform: translateY(var(--portal-y, 6px)) scale(0.92);
+      clip-path: inset(10% 7% 10% 7% round 28px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      clip-path: inset(0% 0% 0% 0% round 22px);
+    }
+  }
+
+  @keyframes portal-close {
+    from {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      clip-path: inset(0% 0% 0% 0% round 22px);
+    }
+    to {
+      opacity: 0;
+      transform: translateY(var(--portal-y, 4px)) scale(0.94);
+      clip-path: inset(8% 6% 8% 6% round 26px);
+    }
+  }
+
+  .portal-viewport {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  .portal-stage {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+
+  .portal-stage :global(.portal-iframe) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 880px;
+    height: calc(100% / var(--portal-scale, 0.4545));
+    border: 0;
+    background: var(--bg);
+    transform: scale(var(--portal-scale, 0.4545));
+    transform-origin: top left;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 240ms var(--ease-out);
+  }
+
+  .portal-stage :global(.portal-iframe.is-active.is-ready) {
+    opacity: 1;
+    z-index: 2;
+  }
+
+  /* Quiet loading veil before the live subpage renders its first frame */
+  .portal-veil {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.55rem;
+    padding: 1.5rem 1.65rem;
+    background: var(--bg);
+    pointer-events: none;
+    transition: opacity 220ms var(--ease-out);
+  }
+
+  .portal-veil.is-hidden {
+    opacity: 0;
+  }
+
+  .portal-veil__kicker {
+    font-size: 0.65rem;
+    color: var(--accent);
+  }
+
+  .portal-veil__title {
+    font-size: 1.15rem;
+    font-weight: 550;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+  }
+
+  .portal-veil__lines {
+    margin-top: 0.35rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.42rem;
+  }
+
+  .portal-veil__lines span {
+    display: block;
+    height: 6px;
+    border-radius: var(--r-pill);
+    background: var(--line);
+  }
+
+  .portal-veil__lines span:nth-child(1) {
+    width: 86%;
+  }
+
+  .portal-veil__lines span:nth-child(2) {
+    width: 74%;
+  }
+
+  .portal-veil__lines span:nth-child(3) {
+    width: 52%;
+  }
+
+  /* Subtle bottom glass dissolve + inner rim specular sheen */
+  .portal-vignette {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+    border-radius: inherit;
+    background: linear-gradient(
+      to bottom,
+      transparent 0%,
+      transparent 60%,
+      color-mix(in srgb, var(--bg) 72%, transparent) 88%,
+      var(--bg) 100%
+    );
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+
+  /* Click-through link surface covering the portal */
+  .portal-surface {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0.75rem;
+    border-radius: inherit;
+    text-decoration: none;
+  }
+
+  .portal-surface:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -3px;
+  }
+
+  .portal-pill {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    padding: 0.42rem 0.72rem;
+    border-radius: var(--r-pill);
+    background: var(--tooltip-bg);
+    box-shadow: var(--tooltip-shadow);
+    -webkit-backdrop-filter: blur(18px) saturate(1.7);
+    backdrop-filter: blur(18px) saturate(1.7);
+    font-family: var(--font-secondary);
+    font-size: 0.6875rem;
+    letter-spacing: 0.02em;
+    color: var(--muted);
+    opacity: 0.88;
+    transform: translateY(2px);
+    transition:
+      opacity 220ms var(--ease-out),
+      transform 240ms var(--ease-spring);
+  }
+
+  .portal-frame:hover .portal-pill,
+  .portal-surface:focus-visible .portal-pill,
+  .portal.is-pinned .portal-pill {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .portal-pill__path {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+  }
+
+  .portal-pill__cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    flex-shrink: 0;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .portal-pill__arrow {
+    display: inline-block;
+    transition: transform var(--dur-1) var(--ease-spring);
+  }
+
+  .portal-frame:hover .portal-pill__arrow,
+  .portal-surface:focus-visible .portal-pill__arrow {
+    transform: translateX(2.5px);
+  }
+
+  /* Quiet close button: hidden during pure hover, visible when pinned or on touch */
+  .portal-close {
+    position: absolute;
+    top: 0.65rem;
+    right: 0.65rem;
+    z-index: 6;
+    width: 1.7rem;
+    height: 1.7rem;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border: none;
+    border-radius: 50%;
+    background: var(--tooltip-bg);
+    color: var(--muted);
+    box-shadow: var(--tooltip-shadow);
+    -webkit-backdrop-filter: blur(16px) saturate(1.6);
+    backdrop-filter: blur(16px) saturate(1.6);
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.88);
+    transition:
+      opacity 180ms ease,
+      transform 200ms var(--ease-spring),
+      color var(--dur-1) ease;
+  }
+
+  .portal-close svg {
+    width: 0.78rem;
+    height: 0.78rem;
+  }
+
+  .portal.is-pinned .portal-close {
+    opacity: 1;
+    pointer-events: auto;
+    transform: scale(1);
+  }
+
+  .portal-close:hover {
+    color: var(--ink);
+  }
+
+  .portal-close:active {
+    transform: scale(0.92);
+  }
+
+  /* Mobile / narrow screens: floating rounded portal docked smoothly at bottom */
+  @media (max-width: 767px) {
+    .portal {
+      left: 50% !important;
+      top: auto !important;
+      bottom: calc(0.85rem + env(safe-area-inset-bottom, 0px)) !important;
+      width: min(25rem, calc(100vw - 1.5rem));
+      aspect-ratio: 10 / 8.5;
+      transform: translateX(-50%) !important;
+    }
+
+    .portal.is-gliding {
+      transition: none;
+    }
+
+    .portal-frame {
+      border-radius: 24px;
+      transform-origin: bottom center;
+      animation: portal-sheet-open 300ms var(--ease-out) both;
+    }
+
+    .portal-frame:hover {
+      transform: none;
+    }
+
+    .portal.is-closing .portal-frame {
+      animation: portal-sheet-close 190ms var(--ease-in-out) both;
+    }
+
+    @keyframes portal-sheet-open {
+      from {
+        opacity: 0;
+        transform: translateY(28px) scale(0.95);
+        clip-path: inset(12% 4% 0% 4% round 28px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        clip-path: inset(0% 0% 0% 0% round 24px);
+      }
+    }
+
+    @keyframes portal-sheet-close {
+      from {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+      to {
+        opacity: 0;
+        transform: translateY(24px) scale(0.96);
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .portal,
+    .portal.is-gliding,
+    .portal-frame,
+    .portal.is-closing .portal-frame,
+    .portal-backdrop,
+    .portal-pill,
+    .portal-veil {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+</style>
+
+<script>
+  interface PortalItem {
+    id: string;
+    href: string;
+    title: string;
+    type: string;
+  }
+
+  let portalAbort: AbortController | null = null;
+  let themeObserver: MutationObserver | null = null;
+
+  function initArticlePortal() {
+    portalAbort?.abort();
+    themeObserver?.disconnect();
+    portalAbort = new AbortController();
+    const { signal } = portalAbort;
+
+    const portal = document.getElementById('article-portal') as HTMLElement | null;
+    const backdrop = document.getElementById('article-portal-backdrop') as HTMLElement | null;
+    if (!portal) return;
+
+    const viewport = portal.querySelector('[data-portal-viewport]') as HTMLElement | null;
+    const stage = portal.querySelector('[data-portal-stage]') as HTMLElement | null;
+    const veil = portal.querySelector('[data-portal-veil]') as HTMLElement | null;
+    const veilType = portal.querySelector('[data-portal-veil-type]') as HTMLElement | null;
+    const veilTitle = portal.querySelector('[data-portal-veil-title]') as HTMLElement | null;
+    const linkEl = portal.querySelector('[data-portal-link]') as HTMLAnchorElement | null;
+    const pathEl = portal.querySelector('[data-portal-path]') as HTMLElement | null;
+    const closeBtn = portal.querySelector('[data-portal-close]') as HTMLButtonElement | null;
+
+    if (!viewport || !stage || !linkEl) return;
+
+    let itemMap = new Map<string, PortalItem>();
+    try {
+      const parsed = JSON.parse(portal.dataset.portalItems ?? '[]') as PortalItem[];
+      itemMap = new Map(parsed.map((item) => [item.id, item]));
+    } catch {
+      return;
+    }
+
+    const triggers = Array.from(document.querySelectorAll('[data-article-preview]')) as HTMLElement[];
+    const buttons = Array.from(document.querySelectorAll('[data-article-preview-btn]')) as HTMLButtonElement[];
+    if (triggers.length === 0) return;
+
+    const VIRTUAL_W = 880;
+    const MAX_CACHED_FRAMES = 8;
+    const iframeCache = new Map<string, HTMLIFrameElement>();
+
+    const isMobile = () => window.matchMedia('(max-width: 767px)').matches;
+    const canHover = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const prefersReduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let activeId: string | null = null;
+    let activeAnchor: HTMLElement | null = null;
+    let activeButton: HTMLButtonElement | null = null;
+    let isPinned = false;
+    let openTimer: number | null = null;
+    let closeTimer: number | null = null;
+    let finishTimer: number | null = null;
+
+    const clearTimers = () => {
+      if (openTimer !== null) {
+        window.clearTimeout(openTimer);
+        openTimer = null;
+      }
+      if (closeTimer !== null) {
+        window.clearTimeout(closeTimer);
+        closeTimer = null;
+      }
+      if (finishTimer !== null) {
+        window.clearTimeout(finishTimer);
+        finishTimer = null;
+      }
+    };
+
+    const syncThemeToFrame = (frame: HTMLIFrameElement) => {
+      try {
+        const doc = frame.contentDocument;
+        if (!doc) return;
+        const theme = document.documentElement.getAttribute('data-theme') || 'light';
+        doc.documentElement.setAttribute('data-theme', theme);
+        doc.documentElement.classList.add('is-portal-preview');
+      } catch {
+        // Cross-origin guard
+      }
+    };
+
+    themeObserver = new MutationObserver(() => {
+      iframeCache.forEach((frame) => syncThemeToFrame(frame));
+    });
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+
+    const syncScale = () => {
+      const w = viewport.clientWidth;
+      if (w > 0) {
+        stage.style.setProperty('--portal-scale', (w / VIRTUAL_W).toFixed(5));
+      }
+    };
+
+    const syncExpanded = (id: string | null, expanded: boolean) => {
+      buttons.forEach((btn) => {
+        const match = Boolean(id && btn.dataset.articlePreviewBtn === id && expanded);
+        btn.setAttribute('aria-expanded', String(match));
+      });
+    };
+
+    const finishHide = () => {
+      portal.hidden = true;
+      portal.classList.remove('is-closing', 'is-pinned', 'is-gliding');
+      if (backdrop) backdrop.hidden = true;
+      syncExpanded(null, false);
+      activeId = null;
+      activeAnchor = null;
+      activeButton = null;
+      isPinned = false;
+    };
+
+    const closePortal = (restoreFocus = false) => {
+      clearTimers();
+      if (portal.hidden) return;
+      const returnTarget = restoreFocus ? activeButton : null;
+      isPinned = false;
+      syncExpanded(null, false);
+
+      if (backdrop && !backdrop.hidden) {
+        backdrop.hidden = true;
+      }
+
+      if (prefersReduced()) {
+        finishHide();
+        returnTarget?.focus();
+        return;
+      }
+
+      portal.classList.add('is-closing');
+      finishTimer = window.setTimeout(() => {
+        finishHide();
+        returnTarget?.focus();
+      }, 190);
+    };
+
+    const scheduleClose = (delay = 260) => {
+      if (isPinned) return;
+      if (closeTimer !== null) window.clearTimeout(closeTimer);
+      closeTimer = window.setTimeout(() => {
+        if (!isPinned) closePortal(false);
+      }, delay);
+    };
+
+    const positionPortal = (anchor: HTMLElement, glide: boolean) => {
+      if (isMobile()) {
+        if (backdrop) backdrop.hidden = false;
+        portal.classList.remove('is-gliding');
+        portal.style.transform = '';
+        portal.style.removeProperty('--portal-origin');
+        portal.style.removeProperty('--portal-y');
+        syncScale();
+        return;
+      }
+
+      if (backdrop) backdrop.hidden = true;
+
+      const rect = anchor.getBoundingClientRect();
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const margin = 16;
+      const cardW = portal.offsetWidth || 400;
+      const cardH = portal.offsetHeight || 288;
+
+      const rightRoom = vw - rect.right;
+      const leftRoom = rect.left;
+
+      let left: number;
+      let top: number;
+      let origin = 'left center';
+      let enterY = '6px';
+
+      if (rightRoom >= cardW + 28) {
+        left = rect.right + 18;
+        top = Math.max(margin, Math.min(rect.top + rect.height / 2 - cardH / 2, vh - cardH - margin));
+        origin = 'left center';
+      } else if (leftRoom >= cardW + 28) {
+        left = rect.left - cardW - 18;
+        top = Math.max(margin, Math.min(rect.top + rect.height / 2 - cardH / 2, vh - cardH - margin));
+        origin = 'right center';
+      } else {
+        left = Math.max(margin, Math.min(rect.right - cardW, vw - cardW - margin));
+        const spaceBelow = vh - rect.bottom - margin;
+        const spaceAbove = rect.top - margin;
+        if (spaceBelow >= cardH + 10 || spaceBelow >= spaceAbove) {
+          top = Math.min(rect.bottom + 10, vh - cardH - margin);
+          origin = 'top right';
+          enterY = '8px';
+        } else {
+          top = Math.max(margin, rect.top - cardH - 10);
+          origin = 'bottom right';
+          enterY = '-8px';
+        }
+      }
+
+      portal.classList.toggle('is-gliding', glide && !prefersReduced());
+      portal.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
+      portal.style.setProperty('--portal-origin', origin);
+      portal.style.setProperty('--portal-y', enterY);
+      syncScale();
+    };
+
+    const getOrCreateFrame = (item: PortalItem): HTMLIFrameElement => {
+      const existing = iframeCache.get(item.id);
+      if (existing) {
+        // Refresh LRU order
+        iframeCache.delete(item.id);
+        iframeCache.set(item.id, existing);
+        syncThemeToFrame(existing);
+        return existing;
+      }
+
+      if (iframeCache.size >= MAX_CACHED_FRAMES) {
+        const oldestKey = iframeCache.keys().next().value;
+        if (oldestKey && oldestKey !== activeId) {
+          iframeCache.get(oldestKey)?.remove();
+          iframeCache.delete(oldestKey);
+        }
+      }
+
+      const frame = document.createElement('iframe');
+      frame.className = 'portal-iframe';
+      frame.tabIndex = -1;
+      frame.setAttribute('aria-hidden', 'true');
+      frame.title = `Preview of ${item.title}`;
+      frame.src = `${item.href}?preview=1`;
+
+      frame.addEventListener(
+        'load',
+        () => {
+          syncThemeToFrame(frame);
+          frame.classList.add('is-ready');
+          if (activeId === item.id) {
+            veil?.classList.add('is-hidden');
+          }
+        },
+        { once: true }
+      );
+
+      stage.appendChild(frame);
+      iframeCache.set(item.id, frame);
+      return frame;
+    };
+
+    const openPortal = (
+      id: string,
+      anchor: HTMLElement,
+      pin: boolean,
+      triggerBtn?: HTMLButtonElement | null
+    ) => {
+      const item = itemMap.get(id);
+      if (!item) return;
+
+      clearTimers();
+      portal.classList.remove('is-closing');
+
+      const wasHidden = portal.hidden;
+      activeId = id;
+      activeAnchor = anchor;
+      activeButton =
+        triggerBtn ??
+        (document.querySelector(`[data-article-preview-btn="${CSS.escape(id)}"]`) as HTMLButtonElement | null);
+      isPinned = pin || isMobile();
+
+      portal.classList.toggle('is-pinned', isPinned);
+      syncExpanded(id, isPinned);
+
+      linkEl.href = item.href;
+      linkEl.setAttribute('aria-label', `Open ${item.title}`);
+      if (pathEl) pathEl.textContent = item.href.replace(/\/$/, '');
+      if (veilType) veilType.textContent = item.type;
+      if (veilTitle) veilTitle.textContent = item.title;
+
+      const targetFrame = getOrCreateFrame(item);
+      iframeCache.forEach((frame, key) => {
+        const isCurrent = key === id;
+        frame.classList.toggle('is-active', isCurrent);
+        if (isCurrent) {
+          try {
+            frame.contentWindow?.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+          } catch {}
+        }
+      });
+
+      if (targetFrame.classList.contains('is-ready')) {
+        veil?.classList.add('is-hidden');
+      } else {
+        veil?.classList.remove('is-hidden');
+      }
+
+      portal.hidden = false;
+
+      if (wasHidden && !prefersReduced()) {
+        const frameBox = portal.querySelector('[data-portal-frame]') as HTMLElement | null;
+        if (frameBox) {
+          frameBox.style.animation = 'none';
+          void frameBox.offsetWidth;
+          frameBox.style.animation = '';
+        }
+      }
+
+      positionPortal(anchor, !wasHidden);
+
+      if (pin) {
+        linkEl.focus({ preventScroll: true });
+      }
+    };
+
+    // Desktop hover on article rows
+    triggers.forEach((row) => {
+      const id = row.dataset.articlePreview;
+      if (!id) return;
+
+      row.addEventListener(
+        'mouseenter',
+        () => {
+          if (!canHover() || isMobile() || isPinned) return;
+          if (closeTimer !== null) {
+            window.clearTimeout(closeTimer);
+            closeTimer = null;
+          }
+          if (activeId === id && !portal.hidden) return;
+          if (openTimer !== null) window.clearTimeout(openTimer);
+          const delay = portal.hidden ? 130 : 40;
+          openTimer = window.setTimeout(() => {
+            openPortal(id, row, false);
+          }, delay);
+        },
+        { signal }
+      );
+
+      row.addEventListener(
+        'mouseleave',
+        () => {
+          if (openTimer !== null) {
+            window.clearTimeout(openTimer);
+            openTimer = null;
+          }
+          scheduleClose(280);
+        },
+        { signal }
+      );
+
+      row.addEventListener('click', () => closePortal(false), { signal });
+    });
+
+    // Keyboard & touch explicit preview buttons
+    buttons.forEach((btn) => {
+      const id = btn.dataset.articlePreviewBtn;
+      if (!id) return;
+
+      btn.addEventListener(
+        'click',
+        (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (activeId === id && !portal.hidden && isPinned) {
+            closePortal(true);
+            return;
+          }
+          const row =
+            (btn.closest('.entry-item')?.querySelector('[data-article-preview]') as HTMLElement | null) ??
+            btn;
+          openPortal(id, row, true, btn);
+        },
+        { signal }
+      );
+    });
+
+    // Keep portal open when entering it + allow wheel scrolling the live subpage inside
+    portal.addEventListener(
+      'mouseenter',
+      () => {
+        if (closeTimer !== null) {
+          window.clearTimeout(closeTimer);
+          closeTimer = null;
+        }
+        if (finishTimer !== null) {
+          window.clearTimeout(finishTimer);
+          finishTimer = null;
+          portal.classList.remove('is-closing');
+        }
+      },
+      { signal }
+    );
+
+    portal.addEventListener(
+      'mouseleave',
+      () => {
+        scheduleClose(200);
+      },
+      { signal }
+    );
+
+    portal.addEventListener(
+      'wheel',
+      (e) => {
+        if (!activeId) return;
+        const frame = iframeCache.get(activeId);
+        if (!frame?.contentWindow) return;
+        e.preventDefault();
+        frame.contentWindow.scrollBy({ top: e.deltaY * 1.45 });
+      },
+      { passive: false, signal }
+    );
+
+    linkEl.addEventListener('click', () => closePortal(false), { signal });
+    closeBtn?.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      closePortal(isPinned);
+    }, { signal });
+    backdrop?.addEventListener('click', () => closePortal(true), { signal });
+
+    document.addEventListener(
+      'click',
+      (e) => {
+        if (portal.hidden || !isPinned) return;
+        const target = e.target as Node | null;
+        if (
+          target &&
+          !portal.contains(target) &&
+          !(target instanceof Element && target.closest('[data-article-preview-btn]'))
+        ) {
+          closePortal(false);
+        }
+      },
+      { signal }
+    );
+
+    document.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.key === 'Escape' && !portal.hidden) {
+          closePortal(true);
+        }
+      },
+      { signal }
+    );
+
+    window.addEventListener(
+      'resize',
+      () => {
+        if (!portal.hidden && activeAnchor) {
+          positionPortal(activeAnchor, false);
+        }
+      },
+      { signal }
+    );
+
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (!portal.hidden && !isPinned && !isMobile()) {
+          closePortal(false);
+        }
+      },
+      { passive: true, signal }
+    );
+
+    document.addEventListener('astro:before-swap', () => finishHide(), { signal });
+  }
+
+  document.addEventListener('astro:page-load', initArticlePortal);
+</script>

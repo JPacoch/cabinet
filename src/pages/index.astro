@@ -1,9 +1,16 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import ArticlePreview from '../components/ArticlePreview.astro';
 import { getSortedArticles, formatShortDate, normalizeTypeLabel } from '../lib/articles';
 import { getHomeOgPath } from '../lib/og';
 
 const articles = await getSortedArticles();
+const portalItems = articles.map((article) => ({
+  id: article.id,
+  href: `/writing/${article.id}/`,
+  title: article.data.title,
+  type: normalizeTypeLabel(article.data.type),
+}));
 const homeOgImage = getHomeOgPath();
 ---
 
@@ -35,7 +42,11 @@ const homeOgImage = getHomeOgPath();
           {
             articles.map((article) => (
               <li class="entry-item">
-                <a href={`/writing/${article.id}/`} class="entry-row">
+                <a
+                  href={`/writing/${article.id}/`}
+                  class="entry-row"
+                  data-article-preview={article.id}
+                >
                   <div class="entry-row__main">
                     <span class="entry-row__title" transition:name={`title-${article.id}`}>
                       {article.data.title}
@@ -46,6 +57,16 @@ const homeOgImage = getHomeOgPath();
                     {normalizeTypeLabel(article.data.type)} / {formatShortDate(article.data.date)}
                   </span>
                 </a>
+                <button
+                  type="button"
+                  class="entry-preview-btn kicker"
+                  data-article-preview-btn={article.id}
+                  aria-label={`Preview ${article.data.title}`}
+                  aria-expanded="false"
+                  aria-controls="article-portal"
+                >
+                  Preview
+                </button>
               </li>
             ))
           }
@@ -64,6 +85,7 @@ const homeOgImage = getHomeOgPath();
       </section>
     </div>
   </div>
+  <ArticlePreview items={portalItems} />
 </BaseLayout>
 
 <style>
@@ -122,7 +144,55 @@ const homeOgImage = getHomeOgPath();
   }
 
   .entry-item {
+    position: relative;
     border-bottom: 1px solid var(--line);
+  }
+
+  :global(html:not(.js)) .entry-preview-btn {
+    display: none;
+  }
+
+  .entry-preview-btn {
+    display: inline-flex;
+    align-items: center;
+    margin: -0.55rem 0 1.05rem;
+    padding: 0.22rem 0.62rem;
+    border-radius: var(--r-pill);
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.6875rem;
+    line-height: 1.2;
+    transition:
+      color var(--dur-1) ease,
+      border-color var(--dur-1) ease,
+      background-color var(--dur-1) ease;
+  }
+
+  .entry-preview-btn:hover,
+  .entry-preview-btn[aria-expanded='true'] {
+    color: var(--accent);
+    border-color: var(--accent-line);
+    background: var(--accent-tint);
+  }
+
+  /* On hover-capable desktop, keep the list visually quiet unless focused via keyboard */
+  @media (hover: hover) and (pointer: fine) and (min-width: 768px) {
+    .entry-preview-btn {
+      position: absolute;
+      right: 0;
+      bottom: 0.75rem;
+      margin: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .entry-preview-btn:focus-visible,
+    .entry-preview-btn[aria-expanded='true'] {
+      opacity: 1;
+      pointer-events: auto;
+      background: var(--surface);
+    }
   }
 
   .entry-row {

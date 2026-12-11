@@ -298,6 +298,36 @@ html.is-spa-nav .writing-index.enter {
   animation: none;
 }
 
+/* Live subpage portal mode (embedded preview on homepage) */
+html.is-portal-preview {
+  scrollbar-width: none;
+}
+
+html.is-portal-preview::-webkit-scrollbar {
+  display: none;
+}
+
+html.is-portal-preview .enter,
+html.is-portal-preview [data-reveal] {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+html.is-portal-preview .skip-link,
+html.is-portal-preview .toc-mobile,
+html.is-portal-preview .site-footer {
+  display: none !important;
+}
+
+html.is-portal-preview .article-shell {
+  padding-top: 2rem !important;
+}
+
+html.is-portal-preview .article-topbar {
+  margin-bottom: 1.75rem !important;
+}
+
 .js [data-reveal] {
   opacity: 0;
   transform: translateY(12px);

@@ -114,17 +114,25 @@ const structuredData = jsonLd ?? defaultJsonLd;
     <!-- Structured Data -->
     <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
 
-    <!-- Analytics -->
-    <script
-      defer
-      src="https://cloud.umami.is/script.js"
-      data-website-id="4879fccc-2ad4-4153-8672-dd68782a4f40"
-    ></script>
+    <!-- Analytics (skip inside live hover preview portals) -->
+    <script is:inline>
+      (function () {
+        if (window.self !== window.top) return;
+        var s = document.createElement('script');
+        s.defer = true;
+        s.src = 'https://cloud.umami.is/script.js';
+        s.setAttribute('data-website-id', '4879fccc-2ad4-4153-8672-dd68782a4f40');
+        document.head.appendChild(s);
+      })();
+    </script>
 
-    <!-- Zero-FOUC theme + js class -->
+    <!-- Zero-FOUC theme + js + portal preview class -->
     <script is:inline>
       (function () {
         document.documentElement.classList.add('js');
+        if (window.self !== window.top && location.search.indexOf('preview=1') !== -1) {
+          document.documentElement.classList.add('is-portal-preview');
+        }
         try {
           var stored = localStorage.getItem('cabinet-theme');
           var preferred = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
