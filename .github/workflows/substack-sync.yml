@@ -1,0 +1,96 @@
+name: Sync Articles to Substack Drafts
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'src/content/articles/**/*.mdx'
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: 'Optional single article slug to sync (leave empty to use "all" toggle)'
+        required: false
+        type: string
+      sync_all:
+        description: 'Sync all unsynced/modified articles in src/content/articles/'
+        required: false
+        default: false
+        type: boolean
+      dry_run:
+        description: 'Run in dry-run mode without mutating Substack drafts'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: substack-draft-sync-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  sync-substack-drafts:
+    name: Synchronize MDX articles to Substack drafts
+    runs-on: ubuntu-latest
+    # Extra guard against automated state-commit loops
+    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[skip substack-sync]')
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Synchronize Substack drafts
+        id: sync
+        env:
+          SUBSTACK_SESSION_COOKIE: ${{ secrets.SUBSTACK_SESSION_COOKIE }}
+          SUBSTACK_PUBLICATION_URL: ${{ secrets.SUBSTACK_PUBLICATION_URL }}
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.sha }}
+          INPUT_SLUG: ${{ inputs.slug }}
+          INPUT_ALL: ${{ inputs.sync_all }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          ARGS=()
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            if [ -n "$INPUT_SLUG" ]; then
+              ARGS+=(--slug "$INPUT_SLUG")
+            elif [ "$INPUT_ALL" = "true" ]; then
+              ARGS+=(--all)
+            else
+              echo "::error title=Missing dispatch input::Provide either a 'slug' or set 'sync_all' to true."
+              exit 1
+            fi
+            if [ "$INPUT_DRY_RUN" = "true" ]; then
+              ARGS+=(--dry-run --verbose)
+            fi
+          else
+            ARGS+=(--base "$BEFORE_SHA" --head "$AFTER_SHA")
+          fi
+
+          bun scripts/substack/sync.ts "${ARGS[@]}"
+
+      - name: Commit updated synchronization state
+        if: always() && inputs.dry_run != true
+        run: |
+          if git diff --quiet -- .github/substack-sync.json; then
+            echo "No changes to .github/substack-sync.json; skipping commit."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/substack-sync.json
+          git commit -m "chore(substack): update draft sync state [skip ci] [skip substack-sync]"
+          git pull --rebase origin main
+          git push origin HEAD:main
