@@ -78,6 +78,10 @@ RSS (`/rss.xml`), XML sitemaps (`/sitemap-index.xml`, `/sitemap-0.xml`, plus Net
   - Updating any article frontmatter changes its `?v=<hash>` query string in `og:image` and `twitter:image`, busting social platform CDN caches automatically on the next deploy while `/og/*` serves `Cache-Control: public, max-age=3600, must-revalidate` (`netlify.toml`).
 - **404 & Sitemap hygiene:** The custom `404.html` page and `/og/*` endpoints are excluded from sitemaps, and `404.html` emits `noindex, follow` (both `<meta>` and `X-Robots-Tag`) with no canonical tag.
 
+### Substack Draft Synchronization
+
+Articles pushed to `main` under `src/content/articles/` can be automatically synchronized to **unpublished Substack drafts** via GitHub Actions (`.github/workflows/substack-sync.yml`) and standalone Bun TypeScript scripts (`scripts/substack/`), with zero impact on the static website build. See [docs/substack-integration.md](docs/substack-integration.md) for setup, CLI commands (`bun run substack:sync:dry`, `bun run substack:validate`, `bun run substack:test`), secrets, and limitations.
+
 </details>
 
 ## License

@@ -8,7 +8,11 @@
     "start": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "substack:sync": "bun scripts/substack/sync.ts",
+    "substack:sync:dry": "bun scripts/substack/sync.ts --dry-run",
+    "substack:validate": "bun scripts/substack/sync.ts --validate-only",
+    "substack:test": "bun test scripts/substack/__tests__"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.1.5",
